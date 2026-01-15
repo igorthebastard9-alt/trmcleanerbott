@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminator CleanerBott v3</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #1A1A1A 0%, #2C2C2C 100%);
+            color: #FFFFFF;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        h1 {
+            font-size: 2.5em;
+            font-weight: 600;
+            color: #DAA520;
+            margin-bottom: 20px;
+        }
+        p {
+            font-size: 1em;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 30px;
+        }
+        .upload-form {
+            margin-bottom: 30px;
+        }
+        .file-slots {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .file-slot {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed rgba(218, 165, 32, 0.5);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .file-slot:hover, .file-slot.active {
+            background: rgba(218, 165, 32, 0.1);
+            border-color: #DAA520;
+        }
+        .file-slot label {
+            color: #DAA520;
+            font-weight: 600;
+            cursor: pointer;
+            display: block;
+            margin-bottom: 10px;
+        }
+        .file-slot span {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9em;
+        }
+        .file-input {
+            display: none;
+        }
+        button {
+            background: transparent;
+            border: 2px solid #DAA520;
+            color: #DAA520;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: rgba(218, 165, 32, 0.2);
+            transform: translateY(-2px);
+        }
+        .loading {
+            display: none;
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.2);
+            border-top: 5px solid #DAA520;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .result {
+            margin-top: 30px;
+            text-align: center;
+        }
+        .attention {
+            background: rgba(218, 165, 32, 0.1);
+            border: 1px solid rgba(218, 165, 32, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            color: #DAA520;
+            font-weight: 600;
+            margin-top: 20px;
+        }
+        .status {
+            font-size: 1em;
+            margin-top: 10px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Terminator CleanerBott v3</h1>
+        <p>Upload up to 4 images to regenerate with top-notch in depth anonymization.</p>
+        <form id="uploadForm" class="upload-form" action="/upload" method="POST" enctype="multipart/form-data">
+            <div class="file-slots">
+                <div class="file-slot">
+                    <label for="fileInput1">Slot 1: Upload Image</label>
+                    <input type="file" id="fileInput1" class="file-input" name="file1" accept="image/*">
+                    <span id="fileName1">No file selected</span>
+                </div>
+                <div class="file-slot">
+                    <label for="fileInput2">Slot 2: Upload Image</label>
+                    <input type="file" id="fileInput2" class="file-input" name="file2" accept="image/*">
+                    <span id="fileName2">No file selected</span>
+                </div>
+                <div class="file-slot">
+                    <label for="fileInput3">Slot 3: Upload Image</label>
+                    <input type="file" id="fileInput3" class="file-input" name="file3" accept="image/*">
+                    <span id="fileName3">No file selected</span>
+                </div>
+                <div class="file-slot">
+                    <label for="fileInput4">Slot 4: Upload Image</label>
+                    <input type="file" id="fileInput4" class="file-input" name="file4" accept="image/*">
+                    <span id="fileName4">No file selected</span>
+                </div>
+            </div>
+            <button type="submit">Process Images</button>
+        </form>
+        <div id="loading" class="loading"></div>
+        <div id="result" class="result">
+            {% if message %}
+                <p class="status">{{ message }}</p>
+            {% endif %}
+            {% if processed %}
+                <div class="attention">
+                    <p>Attention: Your processed images are saved in the 'output' folder. Please check there to retrieve them.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').innerHTML = '';
+        });
+
+        // Add event listeners to update file slot labels when files are selected
+        document.getElementById('fileInput1').addEventListener('change', function(e) {
+            updateFileName(e, 'fileName1', 'file-slot-1');
+        });
+        document.getElementById('fileInput2').addEventListener('change', function(e) {
+            updateFileName(e, 'fileName2', 'file-slot-2');
+        });
+        document.getElementById('fileInput3').addEventListener('change', function(e) {
+            updateFileName(e, 'fileName3', 'file-slot-3');
+        });
+        document.getElementById('fileInput4').addEventListener('change', function(e) {
+            updateFileName(e, 'fileName4', 'file-slot-4');
+        });
+
+        function updateFileName(event, spanId, slotId) {
+            const fileName = event.target.files.length > 0 ? event.target.files[0].name : "No file selected";
+            document.getElementById(spanId).textContent = fileName;
+            const slot = document.getElementsByClassName('file-slot')[parseInt(spanId.split('fileName')[1]) - 1];
+            if (fileName !== "No file selected") {
+                slot.classList.add('active');
+            } else {
+                slot.classList.remove('active');
+            }
+        }
+    </script>
+</body>
+</html>
