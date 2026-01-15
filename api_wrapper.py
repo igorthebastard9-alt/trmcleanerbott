@@ -78,6 +78,11 @@ def clean_images():
             text=True,
         )
 
+        if result.stdout:
+            print(result.stdout, end="")
+        if result.stderr:
+            print(result.stderr, end="")
+
         if result.returncode != 0:
             combined_output = (result.stdout or "") + "\n" + (result.stderr or "")
             return jsonify({
