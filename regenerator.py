@@ -3,8 +3,8 @@ import cv2
 import numpy as np
 from PIL import Image
 import subprocess
-import shlex
 from datetime import datetime, timedelta
+
 import random
 import traceback
 import shutil
@@ -12,23 +12,30 @@ import shutil
 def log(message):
     print(f"[LOG {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {message}")
 
-# Path to ExifTool executable (update if different on your system)
-EXIFTOOL_PATH = r"C:\Tools\ExifTool\exiftool.exe"
+# Path to ExifTool executable (allow override via env or PATH discovery)
+EXIFTOOL_PATH = (
+    os.environ.get("EXIFTOOL_PATH")
+    or shutil.which("exiftool")
+    or "exiftool"
+)
+
 
 def check_exiftool():
     try:
-        cmd = f'"{EXIFTOOL_PATH}" -ver'
-        result = subprocess.run(shlex.split(cmd), capture_output=True, text=True)
+        cmd = [EXIFTOOL_PATH, "-ver"]
+
+        result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode == 0:
-            log(f"ExifTool detected: {result.stdout.strip()}")
+            log(f"ExifTool detected ({EXIFTOOL_PATH}): {result.stdout.strip()}")
             return True
         else:
-            log(f"ExifTool error: {result.stderr}")
+            log(f"ExifTool error ({EXIFTOOL_PATH}): {result.stderr}")
             return False
     except Exception as e:
         log(f"ExifTool not found or error: {str(e)}")
         log("Ensure ExifTool is installed at the specified path.")
         return False
+
 
 def strip_metadata(input_path, output_path):
     if not os.path.exists(input_path):
@@ -39,9 +46,11 @@ def strip_metadata(input_path, output_path):
         if os.path.exists(output_path):
             os.remove(output_path)
             log(f"Deleted existing temp file: {output_path}")
+
         # Simplified ExifTool command to strip all metadata
-        cmd = f'"{EXIFTOOL_PATH}" -all= -overwrite_original "{input_path}"'
-        result = subprocess.run(shlex.split(cmd), capture_output=True, text=True)
+        cmd = [EXIFTOOL_PATH, "-all=", "-overwrite_original", input_path]
+        result = subprocess.run(cmd, capture_output=True, text=True)
+
         if result.returncode != 0:
             log("ExifTool ERROR while stripping metadata:")
             log(result.stderr)
@@ -51,6 +60,7 @@ def strip_metadata(input_path, output_path):
     except Exception as e:
         log(f"Error stripping metadata: {str(e)}")
         return False
+
 
 def add_spoofed_metadata(output_path):
     """
